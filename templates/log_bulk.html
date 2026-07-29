@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Quick add — Worklog{% endblock %}
+
+{% block content %}
+<h1 class="text-xl font-semibold tracking-tight text-[#1e2130] mb-1">Quick add</h1>
+<p class="text-sm text-slate-500 mb-6">
+  For when you're in a meeting and being told several things at once — one project and date,
+  then one line per item. Hit save and they're all logged.
+</p>
+
+{% if not projects %}
+  <div class="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500 max-w-2xl">
+    You need at least one project before you can log work.
+    <a href="{{ url_for('companies') }}" class="text-indigo-600 hover:underline">Add a company</a>
+    then a <a href="{{ url_for('projects') }}" class="text-indigo-600 hover:underline">project</a>.
+  </div>
+{% else %}
+  <form method="POST" class="bg-white border border-slate-200 rounded-xl p-6 max-w-2xl space-y-4">
+    <div class="grid sm:grid-cols-3 gap-3">
+      <div class="sm:col-span-1">
+        <label class="block text-xs font-medium text-slate-500 mb-1">Project</label>
+        <select name="project_id" required
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          {% set current_company = None %}
+          {% for p in projects %}
+            {% if p.company.name != current_company %}
+              {% if not loop.first %}</optgroup>{% endif %}
+              <optgroup label="{{ p.company.name }}">
+              {% set current_company = p.company.name %}
+            {% endif %}
+            <option value="{{ p.id }}" {% if preselect_project == p.id %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+          </optgroup>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">Date</label>
+        <input type="date" name="date" value="{{ today }}" required
+               class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">Default category</label>
+        <select name="category" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          {% for c in categories %}
+            <option value="{{ c }}" {% if c == 'Action Item' %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Default status</label>
+      <select name="status" class="w-full sm:w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if s == 'Completed' %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">Items — one per line</label>
+      <textarea name="items" rows="10" required
+                placeholder="Follow up with legal on clause 4.2&#10;Send revised timeline to the client&#10;Bug Fix: reminder digest was sending duplicate emails&#10;Book review call with stakeholders for next Tuesday"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+      <p class="text-xs text-slate-400 mt-1">
+        Tip: start a line with a category name and a colon (e.g. <span class="font-mono">Bug Fix: ...</span>)
+        to override the default category for just that item.
+      </p>
+    </div>
+
+    <button type="submit" class="w-full bg-indigo-600 text-white rounded-md py-2.5 text-sm font-medium hover:bg-indigo-700">
+      Add all entries
+    </button>
+  </form>
+{% endif %}
+{% endblock %}

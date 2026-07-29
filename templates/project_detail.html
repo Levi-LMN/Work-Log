@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ project.name }} — Worklog{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{{ url_for('projects') }}" class="text-xs text-slate-400 hover:text-indigo-600">← All projects</a>
+  <div class="flex items-end justify-between mt-1">
+    <div>
+      <h1 class="text-xl font-semibold tracking-tight text-[#1e2130]">{{ project.name }}</h1>
+      <p class="text-sm font-mono text-slate-400 mt-0.5">
+        {{ project.company.name }} · {{ project.type }}{% if project.platform %} · {{ project.platform }}{% endif %}
+      </p>
+    </div>
+    <a href="{{ url_for('log_new', project_id=project.id) }}"
+       class="px-4 py-2 rounded-md bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">+ Log work</a>
+  </div>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl p-5">
+  <h2 class="text-sm font-semibold text-[#1e2130] mb-1">Log history</h2>
+  {% if entries %}
+    <div>
+      {% for e in entries %}
+        {{ m.entry_row(e, show_project=False) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-slate-500 py-6 text-center">
+      Nothing logged for this project yet.
+      <a href="{{ url_for('log_new', project_id=project.id) }}" class="text-indigo-600 hover:underline">Add the first entry</a>.
+    </p>
+  {% endif %}
+</div>
+{% endblock %}

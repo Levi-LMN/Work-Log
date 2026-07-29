@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Dashboard — Worklog{% endblock %}
+
+{% block content %}
+<div class="flex items-end justify-between mb-6">
+  <div>
+    <h1 class="text-xl font-semibold tracking-tight text-[#1e2130]">Dashboard</h1>
+    <p class="text-sm text-slate-500">A running ledger of what you've worked on.</p>
+  </div>
+  <a href="{{ url_for('log_new') }}"
+     class="px-4 py-2 rounded-md bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">+ Log work</a>
+</div>
+
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-8">
+  <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4">
+    <div class="text-xl sm:text-2xl font-semibold text-[#1e2130] font-mono">{{ month_count }}</div>
+    <div class="text-xs text-slate-500 mt-0.5">Entries this month</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4">
+    <div class="text-xl sm:text-2xl font-semibold text-[#1e2130] font-mono">{{ project_count }}</div>
+    <div class="text-xs text-slate-500 mt-0.5">Active projects</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4">
+    <div class="text-xl sm:text-2xl font-semibold text-[#1e2130] font-mono">{{ company_count }}</div>
+    <div class="text-xs text-slate-500 mt-0.5">Companies / clients</div>
+  </div>
+  <a href="{{ url_for('report') }}" class="bg-indigo-600 rounded-xl p-3 sm:p-4 flex flex-col justify-center hover:bg-indigo-700 transition">
+    <div class="text-sm font-medium text-white">View monthly report →</div>
+    <div class="text-xs text-indigo-200 mt-0.5">See it all grouped by client</div>
+  </a>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl p-5">
+  <h2 class="text-sm font-semibold text-[#1e2130] mb-1">Recent entries</h2>
+  {% if recent %}
+    <div>
+      {% for e in recent %}
+        {{ m.entry_row(e) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-slate-500 py-6 text-center">
+      Nothing logged yet.
+      {% if not projects %}
+        <a href="{{ url_for('companies') }}" class="text-indigo-600 hover:underline">Start by adding a company and a project</a>.
+      {% else %}
+        <a href="{{ url_for('log_new') }}" class="text-indigo-600 hover:underline">Log your first entry</a>.
+      {% endif %}
+    </p>
+  {% endif %}
+</div>
+{% endblock %}

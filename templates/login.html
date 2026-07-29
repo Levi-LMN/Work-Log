@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Worklog — Sign in</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#f4f5f7] flex items-center justify-center px-4">
+  <div class="w-full max-w-sm">
+    <div class="flex items-center gap-2 justify-center mb-6">
+      <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+      <span class="font-semibold tracking-tight text-xl text-[#1e2130]">worklog</span>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+      <h1 class="text-base font-semibold text-[#1e2130] mb-1">Sign in</h1>
+      <p class="text-sm text-slate-500 mb-5">Enter your email and password.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="mb-4 space-y-2">
+            {% for category, message in messages %}
+              <div class="text-sm px-3 py-2 rounded-md border bg-rose-50 border-rose-200 text-rose-700">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Email</label>
+          <input type="email" name="email" required placeholder="you@example.com"
+                 class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Password</label>
+          <input type="password" name="password" required placeholder="••••••••"
+                 class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+        <button type="submit"
+                class="w-full bg-indigo-600 text-white rounded-md py-2 text-sm font-medium hover:bg-indigo-700 transition">
+          Sign in
+        </button>
+      </form>
+
+      <p class="text-xs text-slate-500 mt-4 text-center">
+        No account yet? <a href="{{ url_for('signup') }}" class="text-indigo-600 hover:underline">Create one</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>
