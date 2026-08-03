@@ -1,35 +1,138 @@
 {% extends "base.html" %}
-{% import "macros.html" as m %}
+{% import "macros.html" as m with context %}
 {% block title %}{{ project.name }} — Worklog{% endblock %}
 
 {% block content %}
 <div class="mb-6">
-  <a href="{{ url_for('projects') }}" class="text-xs text-slate-400 hover:text-indigo-600">← All projects</a>
-  <div class="flex items-end justify-between mt-1">
+  <a href="{{ url_for('projects') }}" class="text-xs font-medium text-slate-400 hover:text-brand-600">← All projects</a>
+  <div class="flex flex-wrap items-end justify-between gap-3 mt-1">
     <div>
-      <h1 class="text-xl font-semibold tracking-tight text-[#1e2130]">{{ project.name }}</h1>
-      <p class="text-sm font-mono text-slate-400 mt-0.5">
+      <h1 class="text-2xl font-extrabold tracking-tight text-ink">{{ project.name }}</h1>
+      <p class="text-sm font-mono text-slate-400 mt-1">
         {{ project.company.name }} · {{ project.type }}{% if project.platform %} · {{ project.platform }}{% endif %}
       </p>
     </div>
     <a href="{{ url_for('log_new', project_id=project.id) }}"
-       class="px-4 py-2 rounded-md bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">+ Log work</a>
+       class="px-5 py-2.5 rounded-full bg-brand-600 text-white text-sm font-semibold shadow-sm hover:opacity-95 transition">+ Log work</a>
   </div>
 </div>
 
-<div class="bg-white border border-slate-200 rounded-xl p-5">
-  <h2 class="text-sm font-semibold text-[#1e2130] mb-1">Log history</h2>
-  {% if entries %}
-    <div>
-      {% for e in entries %}
-        {{ m.entry_row(e, show_project=False) }}
-      {% endfor %}
+<div class="grid lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm h-fit">
+    <h2 class="text-sm font-bold text-ink mb-1">Log history</h2>
+    {% if entries %}
+      <div>
+        {% for e in entries %}
+          {{ m.entry_row(e, show_project=False) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500 py-8 text-center">
+        Nothing logged for this project yet.
+        <a href="{{ url_for('log_new', project_id=project.id) }}" class="text-brand-600 font-medium hover:underline">Add the first entry</a>.
+      </p>
+    {% endif %}
+  </div>
+
+  <div class="lg:col-span-1 space-y-4">
+    <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm">
+      <div class="flex items-center gap-2 mb-1">
+        <svg class="w-4 h-4 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+        <h2 class="text-sm font-bold text-ink">Credential vault</h2>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">GitHub tokens, admin logins, cPanel, databases — encrypted at rest, scoped to this project only.</p>
+
+      {% if project.credentials %}
+        <div class="space-y-3 mb-5">
+          {% for cred in project.credentials %}
+            {{ m.credential_row(cred) }}
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-400 mb-5">Nothing stored yet.</p>
+      {% endif %}
+
+      <details class="group">
+        <summary class="cursor-pointer list-none text-xs font-semibold px-3.5 py-2.5 rounded-full text-brand-600 border border-brand-200 hover:bg-brand-50 transition inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+          Add credential
+        </summary>
+        <form method="POST" action="{{ url_for('add_credential', project_id=project.id) }}" class="mt-4 space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Type</label>
+            <select name="cred_type" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
+              {% for t in credential_types %}
+                <option value="{{ t }}">{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Label</label>
+            <input type="text" name="label" required placeholder="e.g. GitHub PAT, cPanel — production"
+                   class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Username / email <span class="text-slate-400">(optional)</span></label>
+            <input type="text" name="username" placeholder="admin@client.com"
+                   class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Secret value</label>
+            <input type="text" name="secret" required placeholder="Token / password"
+                   class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">URL <span class="text-slate-400">(optional)</span></label>
+            <input type="text" name="url" placeholder="https://cpanel.client.com:2083"
+                   class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Notes <span class="text-slate-400">(optional)</span></label>
+            <textarea name="notes" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-brand-600 text-white rounded-full py-2.5 text-sm font-semibold shadow-sm hover:opacity-95 transition">
+            Save credential
+          </button>
+        </form>
+      </details>
     </div>
-  {% else %}
-    <p class="text-sm text-slate-500 py-6 text-center">
-      Nothing logged for this project yet.
-      <a href="{{ url_for('log_new', project_id=project.id) }}" class="text-indigo-600 hover:underline">Add the first entry</a>.
-    </p>
-  {% endif %}
+  </div>
 </div>
+
+<script>
+  async function revealCredential(id) {
+    const codeEl = document.getElementById('secret-' + id);
+    const btn = document.getElementById('reveal-btn-' + id);
+    if (btn.dataset.revealed === '1') {
+      codeEl.textContent = '••••••••••••';
+      btn.textContent = 'Show';
+      btn.dataset.revealed = '0';
+      return;
+    }
+    btn.textContent = '…';
+    try {
+      const res = await fetch('/credentials/' + id + '/reveal');
+      const data = await res.json();
+      codeEl.textContent = data.value || '(empty)';
+      btn.textContent = 'Hide';
+      btn.dataset.revealed = '1';
+    } catch (e) {
+      btn.textContent = 'Show';
+    }
+  }
+
+  async function copyCredential(id) {
+    const btn = document.getElementById('copy-btn-' + id);
+    try {
+      const res = await fetch('/credentials/' + id + '/reveal');
+      const data = await res.json();
+      await navigator.clipboard.writeText(data.value || '');
+      const original = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = original; }, 1200);
+    } catch (e) {
+      btn.textContent = 'Failed';
+    }
+  }
+</script>
 {% endblock %}

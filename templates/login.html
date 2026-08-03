@@ -5,23 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Worklog — Sign in</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { ink: '#1b1e2b', brand: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' } },
+    } } }
+  </script>
 </head>
-<body class="min-h-screen bg-[#f4f5f7] flex items-center justify-center px-4">
+<body class="min-h-screen font-sans flex items-center justify-center px-4" style="background: #f7f8fa;">
   <div class="w-full max-w-sm">
-    <div class="flex items-center gap-2 justify-center mb-6">
-      <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-      <span class="font-semibold tracking-tight text-xl text-[#1e2130]">worklog</span>
+    <div class="flex items-center gap-2.5 justify-center mb-7">
+      <span class="w-10 h-10 rounded-2xl bg-brand-600 shadow-sm flex items-center justify-center text-white font-bold text-sm">W</span>
+      <span class="font-extrabold tracking-tight text-2xl text-ink">worklog</span>
     </div>
 
-    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-      <h1 class="text-base font-semibold text-[#1e2130] mb-1">Sign in</h1>
+    <div class="bg-white border border-slate-100 rounded-3xl p-7 shadow-sm">
+      <h1 class="text-lg font-bold text-ink mb-1">Welcome back</h1>
       <p class="text-sm text-slate-500 mb-5">Enter your email and password.</p>
 
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           <div class="mb-4 space-y-2">
             {% for category, message in messages %}
-              <div class="text-sm px-3 py-2 rounded-md border bg-rose-50 border-rose-200 text-rose-700">{{ message }}</div>
+              <div class="text-sm px-3.5 py-2.5 rounded-2xl border bg-rose-50 border-rose-100 text-rose-600">{{ message }}</div>
             {% endfor %}
           </div>
         {% endif %}
@@ -31,21 +36,21 @@
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Email</label>
           <input type="email" name="email" required placeholder="you@example.com"
-                 class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                 class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Password</label>
           <input type="password" name="password" required placeholder="••••••••"
-                 class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                 class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
         </div>
         <button type="submit"
-                class="w-full bg-indigo-600 text-white rounded-md py-2 text-sm font-medium hover:bg-indigo-700 transition">
+                class="w-full bg-brand-600 text-white rounded-full py-3 text-sm font-semibold shadow-sm hover:opacity-95 active:scale-[0.99] transition">
           Sign in
         </button>
       </form>
 
-      <p class="text-xs text-slate-500 mt-4 text-center">
-        No account yet? <a href="{{ url_for('signup') }}" class="text-indigo-600 hover:underline">Create one</a>
+      <p class="text-xs text-slate-500 mt-5 text-center">
+        No account yet? <a href="{{ url_for('signup') }}" class="text-brand-600 font-semibold hover:underline">Create one</a>
       </p>
     </div>
   </div>

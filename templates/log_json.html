@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}JSON sync — Worklog{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-extrabold tracking-tight text-ink mb-1">JSON sync</h1>
+<p class="text-sm text-slate-500 mb-6 max-w-2xl">
+  Export a scope of entries as JSON, edit them anywhere — in bulk, in a text editor, in a script —
+  then paste or upload the result back. Whatever you submit becomes the new state for that scope:
+  entries you changed are updated, new entries (no <span class="font-mono">id</span>) are added,
+  and any entry that isn't in what you submit gets deleted. Exactly as if you'd edited each one by hand.
+</p>
+
+<form method="GET" class="flex flex-wrap items-center gap-2 mb-5">
+  <label class="text-xs font-medium text-slate-500">Scope</label>
+  <select name="scope" onchange="this.form.submit()"
+          class="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400">
+    <option value="all" {% if scope_type == 'all' %}selected{% endif %}>Everything</option>
+    {% for c in companies %}
+      <optgroup label="{{ c.name }}">
+        <option value="company:{{ c.id }}" {% if scope_type == 'company' and company_id == c.id %}selected{% endif %}>
+          All of {{ c.name }}
+        </option>
+        {% for p in c.projects %}
+          <option value="project:{{ p.id }}" {% if scope_type == 'project' and project_id == p.id %}selected{% endif %}>
+            &nbsp;&nbsp;{{ p.name }}
+          </option>
+        {% endfor %}
+      </optgroup>
+    {% endfor %}
+  </select>
+  <noscript><button type="submit" class="px-4 py-2 rounded-full bg-slate-100 text-sm font-semibold text-ink hover:bg-slate-200 transition">View</button></noscript>
+
+  {% if entry_count is not none %}
+    <span class="text-xs font-mono text-slate-400">{{ entry_count }} entr{{ 'y' if entry_count == 1 else 'ies' }} in scope</span>
+  {% endif %}
+
+  <a href="{{ url_for('log_json_download', scope=scope) }}"
+     class="ml-auto px-4 py-2 rounded-full bg-slate-100 text-sm font-semibold text-ink hover:bg-slate-200 transition">
+    Download .json
+  </a>
+</form>
+
+{% if not projects %}
+  <div class="bg-white border border-slate-100 rounded-3xl p-10 text-center text-sm text-slate-500 max-w-2xl shadow-sm">
+    You need at least one project before there's anything to sync.
+    <a href="{{ url_for('companies') }}" class="text-brand-600 font-medium hover:underline">Add a company</a>
+    then a <a href="{{ url_for('projects') }}" class="text-brand-600 font-medium hover:underline">project</a>.
+  </div>
+{% else %}
+<div class="grid lg:grid-cols-3 gap-6">
+  <form method="POST" enctype="multipart/form-data" class="lg:col-span-2 bg-white border border-slate-100 rounded-3xl p-6 sm:p-7 shadow-sm space-y-4">
+    <input type="hidden" name="scope" value="{{ scope }}">
+
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">
+        Editing
+        {% if scope_type == 'project' and scope_project %}
+          <span class="text-ink font-semibold">{{ scope_project.company.name }} / {{ scope_project.name }}</span>
+        {% elif scope_type == 'company' and scope_company %}
+          <span class="text-ink font-semibold">all of {{ scope_company.name }}</span>
+        {% else %}
+          <span class="text-ink font-semibold">everything</span>
+        {% endif %}
+      </label>
+      <textarea name="json_text" rows="20" spellcheck="false"
+                class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-brand-400"
+                >{{ json_text }}</textarea>
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">…or upload a .json file instead <span class="text-slate-400">(overrides the text above)</span></label>
+      <input type="file" name="json_file" accept=".json,application/json"
+             class="w-full text-sm text-slate-500 file:mr-3 file:px-3 file:py-2 file:rounded-full file:border-0 file:bg-brand-50 file:text-brand-700 file:text-xs file:font-semibold hover:file:bg-brand-100">
+    </div>
+
+    <label class="flex items-start gap-2.5 text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-2xl p-3.5">
+      <input type="checkbox" required class="mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-400">
+      <span>I understand this replaces the current state of this scope — entries missing from the JSON will be <span class="font-semibold text-rose-600">permanently deleted</span>.</span>
+    </label>
+
+    <button type="submit" class="w-full bg-brand-600 text-white rounded-full py-3 text-sm font-semibold shadow-sm hover:opacity-95 active:scale-[0.99] transition">
+      Sync now
+    </button>
+  </form>
+
+  <div class="lg:col-span-1 space-y-4">
+    <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm">
+      <h2 class="text-sm font-bold text-ink mb-3">Field reference</h2>
+      <dl class="text-xs text-slate-500 space-y-2.5">
+        <div><dt class="font-mono text-ink inline">id</dt> — leave as-is to update that entry, omit (or leave <span class="font-mono">null</span>) to create a new one.</div>
+        {% if scope_type != 'project' %}
+          <div><dt class="font-mono text-ink inline">project_id</dt> — which project it belongs to. See the list below.</div>
+        {% endif %}
+        <div><dt class="font-mono text-ink inline">date</dt> / <dt class="font-mono text-ink inline">due_date</dt> — <span class="font-mono">YYYY-MM-DD</span>, due_date can be <span class="font-mono">null</span>.</div>
+        <div><dt class="font-mono text-ink inline">category</dt> — one of: {{ categories|join(', ') }}</div>
+        <div><dt class="font-mono text-ink inline">status</dt> — one of: {{ statuses|join(', ') }}</div>
+        <div><dt class="font-mono text-ink inline">description</dt> — required, plain text.</div>
+      </dl>
+    </div>
+
+    {% if scope_type != 'project' %}
+      <div class="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-sm">
+        <h2 class="text-sm font-bold text-ink mb-3">Project IDs in scope</h2>
+        <div class="space-y-1.5 max-h-64 overflow-auto scrollbar-thin">
+          {% for p in projects %}
+            {% if scope_type == 'all' or p.company_id == company_id %}
+              <div class="flex items-center justify-between text-xs gap-2">
+                <span class="text-slate-500 truncate">{{ p.company.name }} / {{ p.name }}</span>
+                <span class="font-mono text-ink shrink-0">{{ p.id }}</span>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
