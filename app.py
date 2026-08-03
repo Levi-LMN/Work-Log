@@ -1019,6 +1019,36 @@ def _safe_filename(name):
     return cleaned.replace(" ", "-").replace("--", "-")
 
 
+# Column definitions for the PDF export, in default left-to-right order.
+# width is the "weight" used to size the column when all columns are shown;
+# widths for a subset are scaled up proportionally to still fill the page.
+REPORT_COLUMNS = {
+    "date": {"label": "Date", "width": 20, "value": lambda e: e.date.strftime("%Y-%m-%d")},
+    "due": {"label": "Due", "width": 20, "value": lambda e: e.due_date.strftime("%Y-%m-%d") if e.due_date else "—"},
+    "category": {"label": "Category", "width": 28, "value": lambda e: e.category},
+    "description": {"label": "Description", "width": 79, "value": lambda e: e.description},
+    "status": {"label": "Status", "width": 25, "value": lambda e: e.status},
+}
+REPORT_COLUMN_ORDER = ["date", "due", "category", "description", "status"]
+
+
+def _resolve_export_columns(param):
+    """Turn the `columns` query param into an ordered list of valid column
+    keys. Falls back to all columns if the param is missing or empty (so
+    old bookmarked/shared export links keep working as before)."""
+    if not param:
+        return list(REPORT_COLUMN_ORDER)
+    requested = {c.strip() for c in param.split(",") if c.strip()}
+    selected = [c for c in REPORT_COLUMN_ORDER if c in requested]
+    return selected or list(REPORT_COLUMN_ORDER)
+
+
+def _export_column_widths(selected):
+    total_weight = sum(REPORT_COLUMNS[c]["width"] for c in selected)
+    full_width = sum(col["width"] for col in REPORT_COLUMNS.values())
+    return [REPORT_COLUMNS[c]["width"] * full_width / total_weight for c in selected]
+
+
 def _grouped_entries_for(user_id, year=None, mon=None, company_id=None):
     query = (
         LogEntry.query.join(Project)
@@ -1125,6 +1155,9 @@ def report_export():
         period_label = f"{calendar.month_name[mon]} {year}{company_label}"
         filename = _safe_filename(f"worklog-report{company_suffix}-{year:04d}-{mon:02d}.pdf")
 
+    selected_columns = _resolve_export_columns(request.args.get("columns"))
+    col_widths_mm = _export_column_widths(selected_columns)
+
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer, pagesize=A4,
@@ -1180,23 +1213,13 @@ def report_export():
                 f"{project_name} &nbsp;·&nbsp; {len(proj_entries)} item(s)", project_style,
             ))
 
-            table_data = [[
-                Paragraph("Date", cell_style),
-                Paragraph("Due", cell_style),
-                Paragraph("Category", cell_style),
-                Paragraph("Description", cell_style),
-                Paragraph("Status", cell_style),
-            ]]
+            table_data = [[Paragraph(REPORT_COLUMNS[c]["label"], cell_style) for c in selected_columns]]
             for e in proj_entries:
                 table_data.append([
-                    Paragraph(e.date.strftime("%Y-%m-%d"), cell_style),
-                    Paragraph(e.due_date.strftime("%Y-%m-%d") if e.due_date else "—", cell_style),
-                    Paragraph(e.category, cell_style),
-                    Paragraph(e.description, cell_style),
-                    Paragraph(e.status, cell_style),
+                    Paragraph(str(REPORT_COLUMNS[c]["value"](e)), cell_style) for c in selected_columns
                 ])
 
-            table = Table(table_data, colWidths=[20 * mm, 20 * mm, 28 * mm, 79 * mm, 25 * mm], repeatRows=1)
+            table = Table(table_data, colWidths=[w * mm for w in col_widths_mm], repeatRows=1)
             table.setStyle(TableStyle([
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f4f5f7")),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#1e2130")),
