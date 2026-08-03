@@ -770,8 +770,11 @@ def log_json():
         status_set = set(STATUSES)
         project_by_id = {p.id: p for p in all_projects}
         project_by_name = {(p.company.name.strip().lower(), p.name.strip().lower()): p for p in all_projects}
+        company_by_name = {c.name.strip().lower(): c for c in all_companies}
 
         created = updated = 0
+        companies_created = 0
+        projects_created = 0
         errors = []
 
         for i, item in enumerate(entries_in, start=1):
@@ -795,6 +798,40 @@ def log_json():
                     proj = project_by_name.get(key)
                 if scope_type == "company" and proj and proj.company_id != company_id:
                     proj = None
+
+                # Auto-create the company/project if they don't exist yet.
+                # Only applies outside project scope, since project scope is
+                # pinned to a single existing project by the URL/dropdown.
+                if proj is None:
+                    project_name = (item.get("project") or "").strip()
+                    if scope_type == "company":
+                        # Company is fixed by the scope; only the project may need creating.
+                        target_company = scope_company
+                    else:
+                        company_name = (item.get("company") or "").strip()
+                        target_company = None
+                        if company_name:
+                            target_company = company_by_name.get(company_name.lower())
+                            if target_company is None:
+                                target_company = Company(
+                                    name=company_name, type=COMPANY_TYPES[0], user_id=user_id,
+                                )
+                                db.session.add(target_company)
+                                db.session.flush()  # assign target_company.id
+                                company_by_name[company_name.lower()] = target_company
+                                all_companies.append(target_company)
+                                companies_created += 1
+
+                    if target_company is not None and project_name:
+                        proj = Project(
+                            name=project_name, type=PROJECT_TYPES[0], company_id=target_company.id,
+                        )
+                        db.session.add(proj)
+                        db.session.flush()  # assign proj.id
+                        project_by_id[proj.id] = proj
+                        project_by_name[(target_company.name.strip().lower(), project_name.strip().lower())] = proj
+                        all_projects.append(proj)
+                        projects_created += 1
 
             if proj is None:
                 errors.append(f"Item {i}: couldn't resolve a project for it (check project_id / company+project) — skipped.")
@@ -862,6 +899,8 @@ def log_json():
 
         summary = ", ".join(
             part for part in [
+                f"{companies_created} compan{'y' if companies_created == 1 else 'ies'} created" if companies_created else "",
+                f"{projects_created} project{'s' if projects_created != 1 else ''} created" if projects_created else "",
                 f"{created} added" if created else "",
                 f"{updated} updated" if updated else "",
                 f"{deleted} removed" if deleted else "",
