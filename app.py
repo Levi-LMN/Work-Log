@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date, datetime
 from functools import wraps
 
-from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for, send_file
+from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for, send_file, Response
 from sqlalchemy import extract
 
 from models import (
@@ -944,11 +944,10 @@ def log_json_download():
 
     buffer = io.BytesIO(json.dumps(export, indent=2).encode("utf-8"))
     buffer.seek(0)
-    return send_file(
-        buffer,
+    return Response(
+        buffer.getvalue(),
         mimetype="application/json",
-        as_attachment=True,
-        download_name=f"worklog-{scope_label}-{date.today().isoformat()}.json",
+        headers={"Content-Disposition": f'attachment; filename="worklog-{scope_label}-{date.today().isoformat()}.json"'},
     )
 
 
@@ -1214,11 +1213,10 @@ def report_export():
     doc.build(story)
     buffer.seek(0)
 
-    return send_file(
-        buffer,
+    return Response(
+        buffer.getvalue(),
         mimetype="application/pdf",
-        as_attachment=True,
-        download_name=filename,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
