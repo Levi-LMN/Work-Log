@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date, datetime
 from functools import wraps
 
-from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for, send_file, Response
+from flask import Flask, Response, flash, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy import extract
 
 from models import (
@@ -942,13 +942,16 @@ def log_json_download():
         project = Project.query.get(project_id)
         scope_label = _safe_filename(project.name) if project else "project"
 
-    buffer = io.BytesIO(json.dumps(export, indent=2).encode("utf-8"))
-    buffer.seek(0)
-    return Response(
-        buffer.getvalue(),
-        mimetype="application/json",
-        headers={"Content-Disposition": f'attachment; filename="worklog-{scope_label}-{date.today().isoformat()}.json"'},
-    )
+    json_bytes = json.dumps(export, indent=2).encode("utf-8")
+    filename = f"worklog-{scope_label}-{date.today().isoformat()}.json"
+
+    # Same fileno pitfall as the PDF export above — use a plain Response
+    # instead of send_file() so no file-like object is handed to the
+    # server's wsgi.file_wrapper.
+    response = Response(json_bytes, mimetype="application/json")
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.headers["Content-Length"] = str(len(json_bytes))
+    return response
 
 
 @app.route("/log/<int:entry_id>/edit", methods=["GET", "POST"])
@@ -1211,13 +1214,22 @@ def report_export():
             story.append(Spacer(1, 8))
 
     doc.build(story)
-    buffer.seek(0)
+    pdf_bytes = buffer.getvalue()
+    buffer.close()
 
-    return Response(
-        buffer.getvalue(),
-        mimetype="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    # NOTE: we intentionally avoid send_file() here. send_file() hands the
+    # file-like object to Werkzeug's wrap_file(), which under some WSGI
+    # servers (e.g. Passenger/mod_wsgi on cPanel) tries to use the server's
+    # wsgi.file_wrapper / sendfile optimization by calling buffer.fileno().
+    # A BytesIO has no real file descriptor, so that raises
+    # "io.UnsupportedOperation: fileno". The Flask dev server doesn't take
+    # that code path, which is why this only breaks once deployed.
+    # Returning a plain Response with the raw bytes sidesteps file_wrapper
+    # entirely.
+    response = Response(pdf_bytes, mimetype="application/pdf")
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.headers["Content-Length"] = str(len(pdf_bytes))
+    return response
 
 
 if __name__ == "__main__":
